@@ -70,6 +70,20 @@ in the configuration (using the numeric tenant ID).
 If you want to fetch Newly Registered Domains and get them accessible in a lookup, you
 can add your Stamus license key as value to the `license_key` key.
 
+If Splunk needs a proxy to reach the Internet, you can configure it for the NRD fetch
+(Splunk's global `[proxyConfig]` in `server.conf` does not apply to app scripts):
+
+```
+[config]
+license_key = YOUR_LICENSE_KEY
+proxy_url = http://proxy.example.com:3128
+proxy_username = USER
+proxy_password = PASSWORD
+```
+
+`proxy_username` and `proxy_password` are optional. If `proxy_url` is not set, the `HTTPS_PROXY`
+environment variable is used when defined (for example in `$SPLUNK_HOME/etc/splunk-launch.conf`).
+
 ## Usage
 
 ### Dashboards and Reports

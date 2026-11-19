@@ -13,3 +13,14 @@ tenant = <value>
 
 license_key = <value>
 * The license key to use for Clear NDR. It is used to fetch Newly Registered Domain (NRD). If not set, NRD will not be used.
+
+proxy_url = <value>
+* URL of the HTTP proxy to use to fetch Newly Registered Domains, for example http://proxy.example.com:3128.
+* Credentials can be embedded (http://user:password@proxy.example.com:3128) or set with proxy_username and proxy_password.
+* Only used for the NRD fetch. If not set, the HTTPS_PROXY environment variable (for example set in splunk-launch.conf) is used if present.
+
+proxy_username = <value>
+* Username for proxy authentication. Ignored if proxy_url already contains credentials.
+
+proxy_password = <value>
+* Password for proxy authentication. It is stored in clear text, so restrict the permissions of local/ssp.conf.

@@ -6,6 +6,7 @@ import tarfile
 import os
 import sys
 import requests
+from urllib.parse import quote, urlsplit, urlunsplit
 
 import configparser
 
@@ -24,10 +25,12 @@ default_config_file = os.path.join(app_root, "default", "ssp.conf")
 # --- Constants for Internal Files ---
 TARGET_JSON_FILENAME = os.path.join("rules", "nrd-30day.ndjson")  # File inside the tar
 LOOKUP_OUTPUT_NAME = "nrd-30day.csv"  # Final CSV name
+REQUEST_TIMEOUT = 60  # seconds, for connect and each read
 
 
 def get_config():
-    config = configparser.ConfigParser()
+    # No interpolation: values such as proxy passwords may contain '%'
+    config = configparser.ConfigParser(interpolation=None)
     # Read default first, then local (local overrides default)
     config.read([default_config_file, config_file])
 
@@ -37,6 +40,38 @@ def get_config():
     return config["config"]
 
 
+def get_proxies(settings):
+    """Build a requests proxies dict from ssp.conf.
+
+    Returns (proxies, display_url_without_credentials), or (None, None) when
+    proxy_url is not set. In that case requests falls back to the HTTPS_PROXY / HTTP_PROXY
+    environment variables (e.g. set in splunk-launch.conf).
+    """
+    proxy_url = settings.get("proxy_url", "").strip()
+    if not proxy_url:
+        return None, None
+
+    parts = urlsplit(proxy_url)
+    if not parts.scheme or not parts.hostname:
+        raise ValueError("proxy_url must be of the form http://host:port")
+
+    host = parts.hostname
+    if parts.port:
+        host = f"{host}:{parts.port}"
+
+    username = settings.get("proxy_username", "").strip()
+    password = settings.get("proxy_password", "")
+    if username and not parts.username:
+        userinfo = quote(username, safe="")
+        if password:
+            userinfo += ":" + quote(password, safe="")
+        proxy_url = urlunsplit(
+            (parts.scheme, f"{userinfo}@{host}", parts.path, parts.query, "")
+        )
+
+    return {"http": proxy_url, "https": proxy_url}, f"{parts.scheme}://{host}"
+
+
 def fetch_and_update():
     try:
         # 1. Get Configuration
@@ -44,10 +79,19 @@ def fetch_and_update():
         license_key = settings["license_key"]
         full_url = f"https://ti.stamus-networks.io/{license_key}/sti-domains-json-nrd-30.tar.gz"
 
-        print(f"INFO: Fetching from {full_url}...")
+        proxies, proxy_display = get_proxies(settings)
+
+        print(
+            "INFO: Fetching from https://ti.stamus-networks.io/<license_key>/"
+            "sti-domains-json-nrd-30.tar.gz..."
+        )
+        if proxy_display:
+            print(f"INFO: Using proxy {proxy_display}")
 
         # 3. Download the tar file
-        response = requests.get(full_url, stream=True)
+        response = requests.get(
+            full_url, stream=True, proxies=proxies, timeout=REQUEST_TIMEOUT
+        )
         response.raise_for_status()
 
         tar_path = os.path.join(lookup_dir, "temp_download.tar.gz")
