@@ -245,6 +245,12 @@ The key available in the lookup are:
 
 # Release Note
 
+## Release 1.2.0
+
+- Authenticated proxy support for Newly Registered Domains fetch
+- Add timeout to Newly Registered Domains download
+- Do not log license key during Newly Registered Domains fetch
+
 ## Release 1.1.0
 
 - Newly Registered Domains import as a lookup
