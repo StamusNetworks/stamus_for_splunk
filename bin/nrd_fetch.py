@@ -25,7 +25,11 @@ default_config_file = os.path.join(app_root, "default", "ssp.conf")
 # --- Constants for Internal Files ---
 TARGET_JSON_FILENAME = os.path.join("rules", "nrd-30day.ndjson")  # File inside the tar
 LOOKUP_OUTPUT_NAME = "nrd-30day.csv"  # Final CSV name
+VERSION_OUTPUT_NAME = "nrd-30day.version"  # Version of the data in the CSV
 REQUEST_TIMEOUT = 60  # seconds, for connect and each read
+BASE_URL = "https://ti.stamus-networks.io/{license_key}/open/"
+ARCHIVE_NAME = "sti-domains-json-nrd-30.tar.gz"
+VERSION_NAME = "version.txt"
 
 
 def get_config():
@@ -72,21 +76,62 @@ def get_proxies(settings):
     return {"http": proxy_url, "https": proxy_url}, f"{parts.scheme}://{host}"
 
 
+def get_remote_version(base_url, proxies):
+    """Return the content of version.txt published next to the archive.
+
+    Returns None if it cannot be fetched, so the caller falls back to a download.
+    """
+    try:
+        response = requests.get(
+            base_url + VERSION_NAME, proxies=proxies, timeout=REQUEST_TIMEOUT
+        )
+        response.raise_for_status()
+        return response.text.strip() or None
+    except requests.RequestException as e:
+        # Do not print the exception: it contains the URL, and so the license key.
+        print(f"WARNING: Unable to fetch {VERSION_NAME} ({type(e).__name__})")
+        return None
+
+
+def get_local_version(csv_path, version_path):
+    """Return the version of the current lookup, or None if it must be fetched."""
+    if not os.path.exists(csv_path):
+        return None
+    try:
+        with open(version_path) as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
 def fetch_and_update():
     try:
         # 1. Get Configuration
         settings = get_config()
         license_key = settings["license_key"]
-        full_url = f"https://ti.stamus-networks.io/{license_key}/open/sti-domains-json-nrd-30.tar.gz"
+        base_url = BASE_URL.format(license_key=license_key)
+        full_url = base_url + ARCHIVE_NAME
+        csv_path = os.path.join(lookup_dir, LOOKUP_OUTPUT_NAME)
+        version_path = os.path.join(lookup_dir, VERSION_OUTPUT_NAME)
 
         proxies, proxy_display = get_proxies(settings)
-
-        print(
-            "INFO: Fetching from https://ti.stamus-networks.io/<license_key>/open/"
-            "sti-domains-json-nrd-30.tar.gz..."
-        )
         if proxy_display:
             print(f"INFO: Using proxy {proxy_display}")
+
+        # 2. Skip the download if the published version did not change
+        remote_version = get_remote_version(base_url, proxies)
+        if remote_version is not None and remote_version == get_local_version(
+            csv_path, version_path
+        ):
+            print(f"INFO: NRD list is up to date (version {remote_version})")
+            return
+
+        print(
+            "INFO: Fetching from "
+            + BASE_URL.format(license_key="<license_key>")
+            + ARCHIVE_NAME
+            + "..."
+        )
 
         # 3. Download the tar file
         response = requests.get(
@@ -120,19 +165,31 @@ def fetch_and_update():
                 data.append(json.loads(line))
 
             # Convert to CSV for Splunk Lookup
-            csv_path = os.path.join(lookup_dir, LOOKUP_OUTPUT_NAME)
+            data_ok = False
             with open(csv_path, "w", newline="") as csvfile:
                 # Assuming data is a list of dicts: [{"id":1, "val":"a"}]
                 if isinstance(data, list) and len(data) > 0:
                     writer = csv.DictWriter(csvfile, fieldnames=data[0].keys())
                     writer.writeheader()
                     writer.writerows(data)
+                    data_ok = True
                 else:
                     print("WARNING: JSON data format unexpected or empty")
 
-        # 5. Cleanup
+        # 5. Record the version so the next run can skip an unchanged list.
+        # Not recorded on unexpected data, so the next run fetches again.
+        if data_ok and remote_version is not None:
+            with open(version_path, "w") as f:
+                f.write(remote_version + "\n")
+        elif os.path.exists(version_path):
+            os.remove(version_path)
+
+        # 6. Cleanup
         os.remove(tar_path)
-        print(f"SUCCESS: Updated {csv_path}")
+        if remote_version is not None:
+            print(f"SUCCESS: Updated {csv_path} (version {remote_version})")
+        else:
+            print(f"SUCCESS: Updated {csv_path}")
 
     except NotImplementedError:
         # config is not complete so we just exit silently.

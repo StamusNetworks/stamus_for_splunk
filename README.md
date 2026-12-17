@@ -230,8 +230,10 @@ Note: the `metadata` keyword is substituted in the content with `sig_params` to 
 ### Newly Registered Domains
 
 If a correct Stamus license key has been set in `ssp.conf` then the `nrd-30day` lookup is available.
-It contains the domains registered during the last 30 days and is refreshed daily by the
-`nrd_fetch.py` scripted input (at Splunk start and then every 24 hours).
+It contains the domains registered during the last 30 days. The `nrd_fetch.py` scripted input
+checks for an update at Splunk start and then every hour: it fetches the published `version.txt`
+and only downloads the list when the version differs from the one of the current lookup
+(stored in `lookups/nrd-30day.version`).
 
 The fields available in the lookup are:
 - value: the domain name (this is the field to match on)
@@ -290,6 +292,7 @@ Notes:
 ## Release 1.3.0
 
 - Fix Newly Registered Domains download URL
+- Check Newly Registered Domains for update every hour, download only on version change
 - Document how to map Newly Registered Domains lookup to Suricata events
 
 ## Release 1.2.0
