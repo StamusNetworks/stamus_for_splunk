@@ -294,6 +294,8 @@ Notes:
 - Fix Newly Registered Domains download URL
 - Check Newly Registered Domains for update every hour, download only on version change
 - Document how to map Newly Registered Domains lookup to Suricata events
+- Do not log license key when Newly Registered Domains download fails
+- Rename Clear NDR to Stamus Clear and Clear NDR Community to Stamus Community
 
 ## Release 1.2.0
 
