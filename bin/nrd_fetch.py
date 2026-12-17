@@ -104,7 +104,16 @@ def get_local_version(csv_path, version_path):
         return None
 
 
+def mask_license_key(message, license_key):
+    """Hide the license key, which is part of the download URL, from a log message."""
+    if license_key:
+        for value in (license_key, quote(license_key, safe="")):
+            message = message.replace(value, "<license_key>")
+    return message
+
+
 def fetch_and_update():
+    license_key = None
     try:
         # 1. Get Configuration
         settings = get_config()
@@ -196,7 +205,8 @@ def fetch_and_update():
         print("INFO: License key not configured, skipping NRD fetch.")
         sys.exit(0)
     except Exception as e:
-        print(f"ERROR: {str(e)}")
+        # Errors from requests include the URL, and so the license key.
+        print(f"ERROR: {mask_license_key(str(e), license_key)}")
         sys.exit(1)
 
 
