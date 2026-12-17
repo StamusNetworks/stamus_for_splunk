@@ -229,21 +229,68 @@ Note: the `metadata` keyword is substituted in the content with `sig_params` to 
 
 ### Newly Registered Domains
 
-If a correct Stamus license key has been set in `ssp.conf` then a new lookup is available.
-Here is a simple request checking if the `hostname` field in the (here generated) event is
-present in the list:
+If a correct Stamus license key has been set in `ssp.conf` then the `nrd-30day` lookup is available.
+It contains the domains registered during the last 30 days and is refreshed daily by the
+`nrd_fetch.py` scripted input (at Splunk start and then every 24 hours).
 
-```
-| makeresults | eval hostname="sleokise.ink" | lookup nrd-30day.csv value as hostname
-```
-
-The key available in the lookup are:
-- value: the domain name
+The fields available in the lookup are:
+- value: the domain name (this is the field to match on)
 - phishing: does the value looks like potential phishing on common services
 - entropy: entropy value
 - date: addition date
 
+Here is a simple request checking if the `hostname` field in the (here generated) event is
+present in the list:
+
+```
+| makeresults | eval hostname="sleokise.ink" | lookup nrd-30day value as hostname
+```
+
+#### Mapping the lookup to Suricata events
+
+The lookup does an exact match of the `value` field against a field of your events, so you
+need to map it to the field holding the domain name for each protocol:
+
+| Event type | Sourcetype | Domain field |
+|------------|------------|--------------|
+| DNS | `suricata:dns` | `dns.rrname` (aliased to `query`) |
+| TLS | `suricata:tls` | `tls.sni` |
+| HTTP | `suricata:http` | `http.hostname` |
+
+Use `OUTPUT` to rename the returned fields so they do not collide with fields of the event, and
+keep only the matching events:
+
+```
+`stamus_index` sourcetype=suricata:dns
+| lookup nrd-30day value AS query OUTPUT date AS nrd_date phishing AS nrd_phishing entropy AS nrd_entropy
+| where isnotnull(nrd_date)
+| stats count values(src_ip) AS src_ip by query nrd_date nrd_phishing nrd_entropy
+```
+
+To look at DNS, TLS and HTTP at once, build a common `domain` field first:
+
+```
+`stamus_index` sourcetype IN (suricata:dns, suricata:tls, suricata:http)
+| eval domain=lower(coalesce('dns.rrname', 'tls.sni', 'http.hostname'))
+| lookup nrd-30day value AS domain OUTPUT date AS nrd_date phishing AS nrd_phishing
+| where isnotnull(nrd_date)
+| stats count values(sourcetype) AS seen_in values(src_ip) AS src_ip by domain nrd_date nrd_phishing
+```
+
+Notes:
+- The match is exact and case sensitive, hence the `lower()` above.
+- Only the listed domain matches: a subdomain such as `www.example.com` does not match an
+  entry `example.com`. To also catch subdomains, reduce the hostname to its registered domain
+  first, for example with the URL Toolbox app
+  (`| eval url="http://".domain | ut_parse_extended(url)` then use `ut_domain`).
+- You can check the lookup content with `| inputlookup nrd-30day | stats count`.
+
 # Release Note
+
+## Release 1.3.0
+
+- Fix Newly Registered Domains download URL
+- Document how to map Newly Registered Domains lookup to Suricata events
 
 ## Release 1.2.0
 
