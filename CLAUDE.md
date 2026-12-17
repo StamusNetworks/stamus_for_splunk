@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Splunk app (`stamus_for_splunk`) for Suricata EVE JSON data and Stamus Networks Clear NDR (formerly SSP / Scirius). Most of the app is Splunk `.conf` files and Simple XML dashboards; Python only implements custom search commands, external lookups and a scripted input that talk to the Clear NDR / Stamus Central Server (SCS) REST API.
+A Splunk app (`stamus_for_splunk`) for Suricata EVE JSON data and Stamus Clear (formerly Clear NDR / SSP / Scirius). Most of the app is Splunk `.conf` files and Simple XML dashboards; Python only implements custom search commands, external lookups and a scripted input that talk to the Stamus Clear / Stamus Central Server (SCS) REST API.
 
 ## Build / validate / package
 
@@ -31,7 +31,7 @@ Python scripts can only really be exercised inside Splunk. External lookups can 
 
 **Index macro** — Dashboards and saved searches must start searches with the `` `stamus_index` `` macro (`default/macros.conf`, default `index=main`) so users can redirect to a custom index via `local/macros.conf`.
 
-**Dashboards** — Simple XML in `default/data/ui/views/`, navigation in `default/data/ui/nav/default.xml`. Naming convention: dashboards with "suricata" in the name work with plain Suricata data; others (`stamus_*`) require Clear NDR data or API connectivity. Some visualizations depend on the external Timeline App and URL Toolbox apps.
+**Dashboards** — Simple XML in `default/data/ui/views/`, navigation in `default/data/ui/nav/default.xml`. Naming convention: dashboards with "suricata" in the name work with plain Suricata data; others (`stamus_*`) require Stamus Clear data or API connectivity. Some visualizations depend on the external Timeline App and URL Toolbox apps.
 
 **Python (bin/)** — Each script prepends `../lib` to `sys.path` to use the vendored `splunklib` (`lib/splunklib`, do not edit — it's upstream Splunk SDK). Shared code is `bin/lib/stamus/common.py`:
 - `StamusRestConnection` reads `[config]` from `ssp.conf` (`api_key`, `base_url`, `check_tls`) via `splunk.clilib`, refuses non-HTTPS URLs, and paginates with `page`/`page_size` (call `get()` repeatedly until it returns `None`). It passes the search time range as `start_date`/`end_date` when given search metadata.

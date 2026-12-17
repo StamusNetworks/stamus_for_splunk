@@ -1,18 +1,18 @@
 [config]
 api_key = <value>
-* The user token generated on Clear NDR.
+* The user token generated on Stamus Clear.
 
 base_url = <value>
-* The base URL of Clear NDR.
+* The base URL of Stamus Clear.
 
 check_tls = <value>
-* A boolean (yes|no) to indicate if TLS certificates should be checked when connecting to Clear NDR.
+* A boolean (yes|no) to indicate if TLS certificates should be checked when connecting to Stamus Clear.
 
 tenant = <value>
-* The tenant name to connect to in Clear NDR. If not set, no tenant will be used.
+* The tenant name to connect to in Stamus Clear. If not set, no tenant will be used.
 
 license_key = <value>
-* The license key to use for Clear NDR. It is used to fetch Newly Registered Domain (NRD). If not set, NRD will not be used.
+* The license key to use for Stamus Clear. It is used to fetch Newly Registered Domain (NRD). If not set, NRD will not be used.
 
 proxy_url = <value>
 * URL of the HTTP proxy to use to fetch Newly Registered Domains, for example http://proxy.example.com:3128.

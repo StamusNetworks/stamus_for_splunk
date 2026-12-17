@@ -5,7 +5,7 @@
 ## Introduction
 
 Stamus Networks App for Splunk® is an application designed for Suricata sensors users,
-including Clear NDR users.
+including Stamus Clear users.
 
 
 ## Installation
@@ -16,7 +16,7 @@ You may have to install the [Timeline App](https://splunkbase.splunk.com/app/312
 the visualizations.
 
 After installing the application, you can directly use it if you are a Suricata sensors user and
-don't have a Clear NDR Enterprise.
+don't have Stamus Clear.
 
 ##  Configuration
 
@@ -30,7 +30,7 @@ index = mycustomindex
 sourcetype = suricata
 ```
 
-Note: Clear NDR Enterprise users have to choose `Suricata` as source type.
+Note: Stamus Clear users have to choose `Suricata` as source type.
 
 If you are using a custom index to store events, you will need to define which index to use.
 To do this in the web application, you can go to `Settings > Advanced search > Search macros`
@@ -46,10 +46,10 @@ definition = index=mycustomindex
 iseval=0
 ```
 
-Clear NDR Enterprise users need to setup the connectivity with their Stamus Central Server (SCS) to benefit
+Stamus Clear users need to setup the connectivity with their Stamus Central Server (SCS) to benefit
 from additional features of the application.
 
-Clear NDR Community user can do the same with their instances as it also provides some additional capabilities.
+Stamus Community user can do the same with their instances as it also provides some additional capabilities.
 
 To do so, you need to create a file `local/ssp.conf` under the application directory (`/opt/splunk/etc/apps/stamus_for_splunk` usually)
 and setup the following:
@@ -64,7 +64,7 @@ check_tls = no
 The `SCS_TOKEN` can be generated from Stamus Central Server by going to `Account Settings` via the user icon on the top right
 and selecting `Edit token`. Only read access is necessary so a user with low privilege can be used.
 
-If you have a multi tenant instance of Clear NDR Enterprise, you need to select a tenant by adding the ``tenant`` stanza
+If you have a multi tenant instance of Stamus Clear, you need to select a tenant by adding the ``tenant`` stanza
 in the configuration (using the numeric tenant ID).
 
 If you want to fetch Newly Registered Domains and get them accessible in a lookup, you
@@ -88,15 +88,15 @@ environment variable is used when defined (for example in `$SPLUNK_HOME/etc/splu
 
 ### Dashboards and Reports
 
-Dashboards and reports containing Suricata in their name are designed for Suricata sensors and do not require a Clear NDR Enterprise.
+Dashboards and reports containing Suricata in their name are designed for Suricata sensors and do not require Stamus Clear.
 
-The others dashboards require connectivity or data coming from a Clear NDR installation.
+The others dashboards require connectivity or data coming from a Stamus Clear installation.
 
 ### Using data from Host Identification module of SSP
 
 #### Concept
 
-Clear NDR Enterprise features a module named Host Insights that builds identity cards of IP addresses seen
+Stamus Clear features a module named Host Insights that builds identity cards of IP addresses seen
 in the network without storing all raw events. This provides a concise view of the major attributes that can be linked
 to an IP address.
 
@@ -115,7 +115,7 @@ precisely when a username or a HTTP user agent was first seen on a given IP addr
 
 #### Host Insights search
 
-The App adds a `snhostsearch` command that queries Clear NDR Enterprise REST API to fetch Host Insights entries
+The App adds a `snhostsearch` command that queries the Stamus Clear REST API to fetch Host Insights entries
 matching a filter. The following are examples of filters that may be applied to the Host Insights module:
 
 To retrieve ALL Host Insights entries, simply enter:
@@ -215,7 +215,7 @@ List all services for host that run HTTP services that are not bound to port 80:
 ### Signature information
 
 Alert events are not containing the content of the signature that did trigger them and this can be a problem during analysis.
-This Splunk App includes a lookup in Clear NDR that adds the content of the signature to
+This Splunk App includes a lookup in Stamus Clear that adds the content of the signature to
 the event. Here is a query example:
 
 ```
