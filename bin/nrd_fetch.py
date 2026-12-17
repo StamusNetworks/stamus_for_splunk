@@ -77,12 +77,12 @@ def fetch_and_update():
         # 1. Get Configuration
         settings = get_config()
         license_key = settings["license_key"]
-        full_url = f"https://ti.stamus-networks.io/{license_key}/sti-domains-json-nrd-30.tar.gz"
+        full_url = f"https://ti.stamus-networks.io/{license_key}/open/sti-domains-json-nrd-30.tar.gz"
 
         proxies, proxy_display = get_proxies(settings)
 
         print(
-            "INFO: Fetching from https://ti.stamus-networks.io/<license_key>/"
+            "INFO: Fetching from https://ti.stamus-networks.io/<license_key>/open/"
             "sti-domains-json-nrd-30.tar.gz..."
         )
         if proxy_display:
